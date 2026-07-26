@@ -144,16 +144,6 @@ Serene Focus is 100% offline — not "offline-first," fully offline, with no API
 - Data export (CSV/JSON) is entirely user-initiated, via the device's native share sheet
 - `QUERY_ALL_PACKAGES` is used only to populate the list of installed apps for you to choose what to monitor
 
-## Roadmap Ideas
-
-- [ ] Home-screen widget for at-a-glance daily stats
-- [ ] Configurable weekly digest content
-- [ ] Backup/restore of local stats across devices
-
-## License
-
-*(Add your license here — e.g., MIT, Apache 2.0.)*
-
 ---
 
 <div align="center">
