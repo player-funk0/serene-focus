@@ -310,7 +310,7 @@ Stored in a Preferences DataStore named `serene_focus_preferences`:
 ### Clone & build
 
 ```bash
-git clone https://github.com/player-funk0/serene-focus.git
+git clone https://github.com/player-funk0/serene-focus/tree/v2.6.5
 cd serene-focus
 ./gradlew assembleDebug
 ```
