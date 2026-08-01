@@ -462,15 +462,6 @@ Build types:
 - **Destructive schema migrations** — the Room database uses `fallbackToDestructiveMigration`, meaning a schema version bump wipes existing `app_config`/`daily_stats` data rather than migrating it. Fine for a locally-stored, non-critical dataset; worth knowing before you rely on long historical trends surviving an update that changes the schema.
 - **R8/ProGuard shrinking is off by default** in the release build type.
 
-## Roadmap
-
-- [ ] Weekly/monthly insight comparisons beyond the current 7-day rolling window
-- [ ] Per-app scheduling (e.g., stricter limits at night, relaxed limits on weekends)
-- [ ] Home-screen widget for at-a-glance daily progress
-- [ ] Full settings + history backup/restore (beyond the current CSV/JSON insights export)
-- [ ] Optional non-destructive Room migrations for schema changes
-- [ ] Enable R8/ProGuard shrinking for release builds
-
 ## Contributing
 
 Issues and pull requests are welcome. Please open an issue describing the proposed change before submitting a large PR, and keep new background-tracking logic mindful of the app's offline-first, no-INTERNET-by-default philosophy.
