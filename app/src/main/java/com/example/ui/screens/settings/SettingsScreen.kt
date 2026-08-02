@@ -51,6 +51,7 @@ import java.text.SimpleDateFormat
 import com.example.viewmodel.DayHabitData
 import com.example.viewmodel.FocusViewModel
 import com.example.viewmodel.WeeklyScrollTrend
+import com.example.services.TrackingPillContent
 
 @Composable
 fun SettingsScreen(
@@ -63,6 +64,7 @@ fun SettingsScreen(
     val weeklyDigestEnabled by viewModel.isWeeklyDigestEnabled.collectAsState()
     val motivationalNotifsEnabled by viewModel.isMotivationalNotifsEnabled.collectAsState()
     val selectedThemeState by viewModel.selectedTheme.collectAsState()
+    val pillBgStyleState by viewModel.pillBgStyle.collectAsState()
     val insightsState by viewModel.focusInsightsState.collectAsState()
     val allDailyStats by viewModel.allDailyStats.collectAsState()
     val monitoredConfigs by viewModel.monitoredConfigs.collectAsState()
@@ -485,6 +487,161 @@ fun SettingsScreen(
             }
         }
 
+        // Item: Tracker Overlay Pill Background Customization
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = MaterialTheme.shapes.large,
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, shape = CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = "Pill Style",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Tracker Overlay Background",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Customize floating pill theme, transparency & style",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Real-Time Live Preview Box
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF1B1C22))
+                            .padding(vertical = 20.dp, horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "LIVE PREVIEW",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.Gray,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            TrackingPillContent(
+                                scrollCount = 0,
+                                scrollLimit = 500,
+                                timeSeconds = 0,
+                                timeLimitMinutes = 30,
+                                limitType = com.example.data.local.entities.LimitType.SCROLL,
+                                isRecentScrollUp = false,
+                                pillBgStyle = pillBgStyleState,
+                                onSettingsClick = {}
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Style Options Grid
+                    val styles = listOf(
+                        Triple("dark", "Dark Obsidian", "Classic dark pill with contrast text"),
+                        Triple("glass", "Glassmorphic", "Semi-transparent modern overlay"),
+                        Triple("amoled", "Deep AMOLED", "Pitch black for OLED screens"),
+                        Triple("amber", "Warm Amber", "Sunset gold & warm copper glow"),
+                        Triple("emerald", "Serene Mint", "Emerald green & calming mint"),
+                        Triple("frost", "Light Frost", "Clean high-contrast light theme")
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        styles.chunked(2).forEach { rowStyles ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                rowStyles.forEach { (id, label, desc) ->
+                                    val isSelected = pillBgStyleState == id
+                                    val cardBgColor by animateColorAsState(
+                                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        animationSpec = tween(durationMillis = 220),
+                                        label = "pillStyleCardBg"
+                                    )
+                                    val cardBorderColor by animateColorAsState(
+                                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        animationSpec = tween(durationMillis = 220),
+                                        label = "pillStyleCardBorder"
+                                    )
+                                    Surface(
+                                        onClick = { viewModel.updatePillBgStyle(id) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = cardBgColor,
+                                        border = androidx.compose.foundation.BorderStroke(2.dp, cardBorderColor),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            horizontalAlignment = Alignment.Start
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                                )
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.CheckCircle,
+                                                        contentDescription = "Selected",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = desc,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontSize = 11.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2
+                                            )
+                                        }
+                                    }
+                                }
+                                if (rowStyles.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Item: Export Data
         item {
             Card(
@@ -567,7 +724,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            "v2.6.0 • Built for tranquility",
+                            "v${com.example.BuildConfig.VERSION_NAME} • Built for tranquility",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1151,7 +1308,7 @@ fun SettingsScreen(
             title = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Serene Focus", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                    Text("v2.6.0 • Built for tranquility", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("v${com.example.BuildConfig.VERSION_NAME} • Built for tranquility", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             text = {
@@ -1682,6 +1839,7 @@ fun MonthlyScheduleDialog(
     }
 }
 
+@Immutable
 data class CalendarDayInfo(
     val dayNumber: Int,
     val dateString: String,
@@ -1691,6 +1849,7 @@ data class CalendarDayInfo(
     val stats: List<DailyStatsEntity>
 )
 
+@Immutable
 data class ExportRecord(
     val date: String,
     val packageName: String,

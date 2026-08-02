@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import coil.ImageLoader
+import coil.imageLoader
 import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
@@ -52,15 +53,24 @@ import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material3.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -333,7 +343,12 @@ class OverlayManager(private val context: Context) {
     private val pillTimeLimitMinutesState = mutableIntStateOf(0)
     private val pillLimitTypeState = mutableStateOf(LimitType.BOTH)
     private val pillIsRecentScrollUpState = mutableStateOf(false)
+    private val pillBgStyleState = mutableStateOf("dark")
     private var pillOnSettingsClick: () -> Unit = {}
+
+    fun setPillBgStyle(style: String) {
+        pillBgStyleState.value = style
+    }
 
     fun showTrackingPill(
         scrollCount: Int,
@@ -434,6 +449,7 @@ class OverlayManager(private val context: Context) {
                         timeLimitMinutes = pillTimeLimitMinutesState.intValue,
                         limitType = pillLimitTypeState.value,
                         isRecentScrollUp = pillIsRecentScrollUpState.value,
+                        pillBgStyle = pillBgStyleState.value,
                         onSettingsClick = { pillOnSettingsClick() }
                     )
                 }
@@ -507,6 +523,7 @@ fun TrackingPillContent(
     timeLimitMinutes: Int,
     limitType: String,
     isRecentScrollUp: Boolean = false,
+    pillBgStyle: String = "dark",
     onSettingsClick: () -> Unit
 ) {
     val usageRatio = when (limitType) {
@@ -524,22 +541,61 @@ fun TrackingPillContent(
     }
 
     val proportion = (1f - usageRatio).coerceIn(0f, 1f)
-    val decayAmount = (1f - proportion).coerceIn(0f, 1f)
+    val rawDecayAmount = (1f - proportion).coerceIn(0f, 1f)
 
-    val normalPillBg = Color(0xFF121212)
-    val grayPillBg = Color(0xFF000000)
-    val pillBgColor = lerp(normalPillBg, grayPillBg, decayAmount)
+    val pillScale by animateFloatAsState(
+        targetValue = if (isRecentScrollUp) 1.05f else 1.0f,
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+        label = "pillScale"
+    )
 
-    val normalTextColor = Color(0xFFFFB74D)
-    val grayTextColor = Color(0xFFA0A0AB)
-    val textColor = lerp(normalTextColor, grayTextColor, decayAmount)
+    val (baseBg, endBg, baseText, endText, borderColor) = when (pillBgStyle.lowercase()) {
+        "glass" -> Quintuple(
+            Color(0xCC18181B), Color(0xE60A0A0C),
+            Color(0xFFFFCC80), Color(0xFFCCCCCC),
+            Color(0x66FFFFFF)
+        )
+        "amoled" -> Quintuple(
+            Color(0xFF000000), Color(0xFF000000),
+            Color(0xFFFFB74D), Color(0xFF9E9E9E),
+            Color(0xFF222222)
+        )
+        "amber" -> Quintuple(
+            Color(0xFF2C1E11), Color(0xFF181008),
+            Color(0xFFFFD54F), Color(0xFFD7CCC8),
+            Color(0xFF8D6E63)
+        )
+        "emerald" -> Quintuple(
+            Color(0xFF0D231E), Color(0xFF061310),
+            Color(0xFF80CBC4), Color(0xFFB2DFDB),
+            Color(0xFF004D40)
+        )
+        "frost" -> Quintuple(
+            Color(0xF0F0F2F5), Color(0xE0E0E0E0),
+            Color(0xFF1A237E), Color(0xFF37474F),
+            Color(0xFFB0BEC5)
+        )
+        else -> Quintuple( // "dark"
+            Color(0xFF121212), Color(0xFF000000),
+            Color(0xFFFFB74D), Color(0xFFA0A0AB),
+            Color(0xFF333333)
+        )
+    }
+
+    val pillBgColor = lerp(baseBg, endBg, rawDecayAmount)
+    val textColor = lerp(baseText, endText, rawDecayAmount)
 
     Surface(
         color = pillBgColor,
         shape = RoundedCornerShape(percent = 50),
-        shadowElevation = 8.dp,
+        shadowElevation = 4.dp,
         modifier = Modifier
             .wrapContentSize()
+            .graphicsLayer {
+                scaleX = pillScale
+                scaleY = pillScale
+            }
+            .border(1.dp, borderColor, RoundedCornerShape(percent = 50))
             .clickable(onClick = onSettingsClick)
     ) {
         Row(
@@ -549,18 +605,6 @@ fun TrackingPillContent(
             horizontalArrangement = Arrangement.Center
         ) {
             val context = LocalContext.current
-            val imageLoader = remember(context) {
-                ImageLoader.Builder(context)
-                    .components {
-                        if (Build.VERSION.SDK_INT >= 28) {
-                            add(ImageDecoderDecoder.Factory())
-                        } else {
-                            add(GifDecoder.Factory())
-                        }
-                    }
-                    .build()
-            }
-
             val brainGifRes = when {
                 usageRatio >= 1.0f -> R.drawable.brain_3
                 usageRatio >= 0.5f -> R.drawable.brain_2
@@ -570,9 +614,9 @@ fun TrackingPillContent(
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(brainGifRes)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
-                imageLoader = imageLoader,
+                imageLoader = context.imageLoader,
                 contentDescription = "Brain Status",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(38.dp)
@@ -620,10 +664,30 @@ fun TrackingPillContent(
 
 @Composable
 fun MindfulOverlayContent(appName: String, limitReason: String, onReturnHome: () -> Unit) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    val alphaAnim by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(350, easing = FastOutSlowInEasing),
+        label = "mindfulAlpha"
+    )
+
+    val scaleAnim by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.92f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "mindfulScale"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black.copy(alpha = alphaAnim * 0.95f))
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -643,6 +707,11 @@ fun MindfulOverlayContent(appName: String, limitReason: String, onReturnHome: ()
             modifier = Modifier
                 .fillMaxWidth(0.85f)
                 .padding(16.dp)
+                .graphicsLayer {
+                    alpha = alphaAnim
+                    scaleX = scaleAnim
+                    scaleY = scaleAnim
+                }
                 .border(1.dp, Color(0xFF2B2B2B), shape = MaterialTheme.shapes.extraLarge),
             colors = CardDefaults.cardColors(
                 containerColor = Color(0xFF0D0D0D)
@@ -752,3 +821,11 @@ class MyLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistry
         mockViewModelStore.clear()
     }
 }
+
+data class Quintuple<A, B, C, D, E>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D,
+    val fifth: E
+)

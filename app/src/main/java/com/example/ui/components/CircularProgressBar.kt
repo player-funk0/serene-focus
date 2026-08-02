@@ -1,9 +1,9 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,10 +29,10 @@ fun CircularProgressBar(
     activeColor: Color = MaterialTheme.colorScheme.secondary, // Soft Teal
     inactiveColor: Color = MaterialTheme.colorScheme.tertiary // Soft Ice Blue
 ) {
-    // Smooth progress spring animation
+    // Smooth progress tween animation (lightweight for low-end devices)
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 150f),
+        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
         label = "Circular progress animation"
     )
 

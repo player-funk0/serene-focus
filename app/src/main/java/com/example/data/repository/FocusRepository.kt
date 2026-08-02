@@ -8,9 +8,11 @@ import com.example.data.local.datastore.UserPreferences
 import com.example.data.local.entities.AppConfigEntity
 import com.example.data.local.entities.DailyStatsEntity
 import com.example.utils.NotificationHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.*
@@ -29,6 +31,7 @@ class FocusRepository(
     val isWeeklyDigestEnabledFlow: Flow<Boolean> = userPreferences.isWeeklyDigestEnabledFlow
     val isMotivationalNotifsEnabledFlow: Flow<Boolean> = userPreferences.isMotivationalNotifsEnabledFlow
     val selectedThemeFlow: Flow<String> = userPreferences.selectedThemeFlow
+    val pillBgStyleFlow: Flow<String> = userPreferences.pillBgStyleFlow
 
     suspend fun setOnboarded(completed: Boolean) = userPreferences.setOnboarded(completed)
     suspend fun setDndSyncEnabled(enabled: Boolean) = userPreferences.setDndSyncEnabled(enabled)
@@ -37,6 +40,7 @@ class FocusRepository(
     suspend fun setWeeklyDigestEnabled(enabled: Boolean) = userPreferences.setWeeklyDigestEnabled(enabled)
     suspend fun setMotivationalNotifsEnabled(enabled: Boolean) = userPreferences.setMotivationalNotifsEnabled(enabled)
     suspend fun setSelectedTheme(theme: String) = userPreferences.setSelectedTheme(theme)
+    suspend fun setPillBgStyle(style: String) = userPreferences.setPillBgStyle(style)
 
     // Config Flows
     val allConfigs: Flow<List<AppConfigEntity>> = appConfigDao.getAllConfigs()
@@ -280,6 +284,6 @@ class FocusRepository(
             installedApps.map { app ->
                 savedMap[app.packageName] ?: app
             } + extraSaved
-        }
+        }.flowOn(Dispatchers.IO)
     }
 }

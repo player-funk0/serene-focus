@@ -23,6 +23,7 @@ class UserPreferences(private val context: Context) {
         private val KEY_MOTIVATIONAL_NOTIFS_ENABLED = booleanPreferencesKey("motivational_notifs_enabled")
         private val KEY_LAST_MOTIVATIONAL_NOTIF_DATE = stringPreferencesKey("last_motivational_notif_date")
         private val KEY_SELECTED_THEME = stringPreferencesKey("selected_theme")
+        private val KEY_PILL_BG_STYLE = stringPreferencesKey("pill_bg_style")
     }
 
     val isOnboardedFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -55,6 +56,10 @@ class UserPreferences(private val context: Context) {
 
     val selectedThemeFlow: Flow<String> = context.dataStore.data.map { preferences ->
         preferences[KEY_SELECTED_THEME] ?: "system"
+    }
+
+    val pillBgStyleFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[KEY_PILL_BG_STYLE] ?: "dark"
     }
 
     suspend fun setOnboarded(completed: Boolean) {
@@ -102,6 +107,12 @@ class UserPreferences(private val context: Context) {
     suspend fun setSelectedTheme(theme: String) {
         context.dataStore.edit { preferences ->
             preferences[KEY_SELECTED_THEME] = theme
+        }
+    }
+
+    suspend fun setPillBgStyle(style: String) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_PILL_BG_STYLE] = style
         }
     }
 }

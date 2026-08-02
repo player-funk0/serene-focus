@@ -14,8 +14,8 @@ android {
     applicationId = "com.obrynex.serenefocus.android"
     minSdk = 24
     targetSdk = 36
-    versionCode = 260
-    versionName = "2.6.0"
+    versionCode = 265
+    versionName = "2.6.5"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

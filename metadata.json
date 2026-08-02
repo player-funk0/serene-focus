@@ -1,6 +1,0 @@
-{
-  "name": "Serene Focus",
-  "description": "A therapeutic, minimalist digital well-being assistant. Track foreground active time, count scrolling scrolls, configure mindful app boundaries, and visual weekly trends to master digital minimalism offline.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

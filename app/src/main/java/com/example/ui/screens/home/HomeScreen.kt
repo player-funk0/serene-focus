@@ -68,9 +68,11 @@ fun HomeScreen(
         }
     }
 
-    // 2. Fetch daily cyclic minimalism quote
-    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-    val inspirationalQuote = DigitalMinimalismQuotes[dayOfYear % DigitalMinimalismQuotes.size]
+    // 2. Fetch daily cyclic minimalism quote efficiently
+    val inspirationalQuote = remember {
+        val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        DigitalMinimalismQuotes[dayOfYear % DigitalMinimalismQuotes.size]
+    }
 
     LazyColumn(
         modifier = modifier
@@ -80,7 +82,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // App header with status indicator (pulse)
-        item {
+        item(key = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,7 +113,7 @@ fun HomeScreen(
         }
 
         // Circular focus score card (styled with rounded-[32px])
-        item {
+        item(key = "focus_score_card") {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(32.dp),
@@ -227,7 +229,7 @@ fun HomeScreen(
         }
 
         // Daily Reflection Card (styled exactly as a premium card with top-right glowing circle)
-        item {
+        item(key = "daily_reflection") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -283,7 +285,7 @@ fun HomeScreen(
         }
 
         // Active Monitoring Heading
-        item {
+        item(key = "active_monitoring_header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -308,7 +310,7 @@ fun HomeScreen(
 
         // List of top offenders
         if (monitoredConfigs.isEmpty()) {
-            item {
+            item(key = "empty_monitored") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -344,7 +346,7 @@ fun HomeScreen(
                 }
             }
         } else if (topOffenders.isEmpty()) {
-            item {
+            item(key = "empty_top_offenders") {
                 Text(
                     "No usage counters tracked yet for today.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -354,17 +356,15 @@ fun HomeScreen(
         } else {
             items(
                 items = topOffenders,
-                key = { it.first.packageName }
+                key = { it.first.packageName },
+                contentType = { "top_offender" }
             ) { (config, stat, ratio) ->
                 val initialLetter = config.appName.take(1).uppercase()
                 
-                // Smooth interpolation for progress bars
+                // Smooth interpolation for progress bars optimized for mid/low-end devices
                 val animatedProgress by animateFloatAsState(
                     targetValue = ratio.toFloat().coerceIn(0f, 1f),
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
+                    animationSpec = tween(durationMillis = 300, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                     label = "Progress for ${config.packageName}"
                 )
 

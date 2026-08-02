@@ -117,13 +117,18 @@ fun AppsManagementScreen(
     var newLimitType by remember { mutableStateOf(LimitType.BOTH) }
     var newErrorMsg by remember { mutableStateOf("") }
 
+    // Pre-calculate app categories map to optimize list filtering performance on low-end devices
+    val categoryMap = remember(appsConfigs) {
+        appsConfigs.associate { it.packageName to getAppCategory(it.packageName, it.appName) }
+    }
+
     // Filter apps list based on categories and search queries
-    val filteredAppsConfigs = remember(appsConfigs, selectedCategoryIndex, searchQuery) {
+    val filteredAppsConfigs = remember(appsConfigs, categoryMap, selectedCategoryIndex, searchQuery) {
         val baseList = when (selectedCategoryIndex) {
             0 -> appsConfigs
-            1 -> appsConfigs.filter { getAppCategory(it.packageName, it.appName) == "Social Media" }
-            2 -> appsConfigs.filter { getAppCategory(it.packageName, it.appName) == "Productivity" }
-            3 -> appsConfigs.filter { getAppCategory(it.packageName, it.appName) == "Games" }
+            1 -> appsConfigs.filter { categoryMap[it.packageName] == "Social Media" }
+            2 -> appsConfigs.filter { categoryMap[it.packageName] == "Productivity" }
+            3 -> appsConfigs.filter { categoryMap[it.packageName] == "Games" }
             else -> appsConfigs
         }
         if (searchQuery.isBlank()) {
@@ -144,7 +149,7 @@ fun AppsManagementScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Expanded main heading
-        item {
+        item(key = "heading") {
             Column {
                 Text(
                     text = "App Management",
@@ -163,7 +168,7 @@ fun AppsManagementScreen(
         }
 
         // Search text field
-        item {
+        item(key = "search") {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { viewModel.updateSearchQuery(it) },
@@ -184,7 +189,7 @@ fun AppsManagementScreen(
         }
 
         // Filter chips row
-        item {
+        item(key = "filter_chips") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -241,7 +246,7 @@ fun AppsManagementScreen(
 
         // Apps list entries
         if (filteredAppsConfigs.isEmpty()) {
-            item {
+            item(key = "empty_apps") {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth(),
@@ -270,7 +275,8 @@ fun AppsManagementScreen(
         } else {
             items(
                 items = filteredAppsConfigs,
-                key = { it.packageName }
+                key = { it.packageName },
+                contentType = { "app_config" }
             ) { config ->
                 // Custom Expanded Row Card containing Row details or full detail card
                 val isExpanded = expandedPackageName == config.packageName
@@ -283,9 +289,9 @@ fun AppsManagementScreen(
                         .fillMaxWidth()
                         .animateItem()
                         .animateContentSize(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioLowBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                            animationSpec = tween(
+                                durationMillis = 200,
+                                easing = androidx.compose.animation.core.FastOutSlowInEasing
                             )
                         ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)

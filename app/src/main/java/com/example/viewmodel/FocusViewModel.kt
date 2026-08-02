@@ -2,6 +2,7 @@ package com.example.viewmodel
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,17 +10,20 @@ import com.example.data.local.entities.AppConfigEntity
 import com.example.data.local.entities.DailyStatsEntity
 import com.example.data.local.entities.LimitType
 import com.example.data.repository.FocusRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
+@Immutable
 data class WeeklyScrollTrend(
     val dateString: String,
     val dayLabel: String, // "Mon", "Tue"
     val totalScrolls: Int
 )
 
+@Immutable
 data class DayHabitData(
     val dateString: String,
     val dayLabel: String, // e.g. "S", "M", "T"...
@@ -31,6 +35,7 @@ data class DayHabitData(
     val isToday: Boolean
 )
 
+@Immutable
 data class FocusInsightsState(
     val improvementPercent: Int = 0,
     val dailyAverageFormatted: String = "0 scrolls / day",
@@ -69,6 +74,15 @@ class FocusViewModel(private val repository: FocusRepository) : ViewModel() {
     val selectedTheme: StateFlow<String> = repository.selectedThemeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
 
+    val pillBgStyle: StateFlow<String> = repository.pillBgStyleFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "dark")
+
+    fun updatePillBgStyle(style: String) {
+        viewModelScope.launch {
+            repository.setPillBgStyle(style)
+        }
+    }
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
 
@@ -85,6 +99,7 @@ class FocusViewModel(private val repository: FocusRepository) : ViewModel() {
                 list.filter { it.appName.contains(query, ignoreCase = true) }
             }
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val monitoredConfigs: StateFlow<List<AppConfigEntity>> = repository.monitoredConfigs
@@ -119,6 +134,7 @@ class FocusViewModel(private val repository: FocusRepository) : ViewModel() {
             .sortedByDescending { it.second.scrollCount }
             .take(3)
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Historical trend of last 7 calendar days
@@ -140,6 +156,7 @@ class FocusViewModel(private val repository: FocusRepository) : ViewModel() {
                 WeeklyScrollTrend(dateStr, dayLbl, sumScrolls)
             }
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allDailyStats: StateFlow<List<DailyStatsEntity>> = repository.getStatsForLast7Days()
@@ -265,6 +282,7 @@ class FocusViewModel(private val repository: FocusRepository) : ViewModel() {
                 weekHabits = habitListWithRatios
             )
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),

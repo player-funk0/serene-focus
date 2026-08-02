@@ -72,6 +72,12 @@ class ScrollTrackerService : AccessibilityService() {
                 overlayManager.setMonitoredApplications(monitoredPackages)
             }
         }
+
+        serviceScope.launch {
+            focusRepository.pillBgStyleFlow.collect { style ->
+                overlayManager.setPillBgStyle(style)
+            }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

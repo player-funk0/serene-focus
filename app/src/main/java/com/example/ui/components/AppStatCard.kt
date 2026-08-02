@@ -1,8 +1,10 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -62,8 +64,12 @@ fun AppStatCard(
     val actualTimeSeconds = dailyStats?.timeSpentInSeconds ?: 0L
     val actualTimeMins = (actualTimeSeconds / 60).toInt()
 
-    val isTargetSocial = isTargetSocialApp(appConfig.packageName, appConfig.appName)
-    val isLimitReached = isLimitReachedToday(appConfig, dailyStats)
+    val isTargetSocial = remember(appConfig.packageName, appConfig.appName) {
+        isTargetSocialApp(appConfig.packageName, appConfig.appName)
+    }
+    val isLimitReached = remember(appConfig, dailyStats) {
+        isLimitReachedToday(appConfig, dailyStats)
+    }
     val isExtensionLocked = isTargetSocial && isLimitReached
 
     // Aggregate progress evaluation
@@ -82,9 +88,9 @@ fun AppStatCard(
             .clip(MaterialTheme.shapes.extraLarge)
             .background(MaterialTheme.colorScheme.surface)
             .animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
+                animationSpec = tween(
+                    durationMillis = 200,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing
                 )
             )
             .padding(16.dp),
@@ -200,19 +206,34 @@ fun AppStatCard(
                     )
                     types.forEach { (typeKey, label) ->
                         val isSelected = selectedLimitType == typeKey
+                        val animBgColor by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surface,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "limitTypeBg"
+                        )
+                        val animTextColor by animateColorAsState(
+                            targetValue = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "limitTypeText"
+                        )
+                        val animBorderColor by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "limitTypeBorder"
+                        )
                         Surface(
                             onClick = { selectedLimitType = typeKey },
                             shape = MaterialTheme.shapes.medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surface,
+                            color = animBgColor,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
+                                animBorderColor
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
                                 text = label,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = animTextColor,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 textAlign = TextAlign.Center,

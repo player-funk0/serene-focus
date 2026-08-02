@@ -1,5 +1,6 @@
 package com.example.data.local.entities
 
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,6 +10,7 @@ object LimitType {
     const val BOTH = "BOTH"
 }
 
+@Immutable
 @Entity(tableName = "app_config")
 data class AppConfigEntity(
     @PrimaryKey val packageName: String,
