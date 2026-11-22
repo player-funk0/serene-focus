@@ -467,9 +467,7 @@ Build types:
 Issues and pull requests are welcome. Please open an issue describing the proposed change before submitting a large PR, and keep new background-tracking logic mindful of the app's offline-first, no-INTERNET-by-default philosophy.
 
 ## License
-
 License to be determined — check the repository for the current terms before reuse or redistribution.
-
 ---
 
 <div align="center">
